@@ -3,6 +3,8 @@ using DocumentApproval.BLL.Services.Interfaces;
 using DocumentApproval.BLL.Settings;
 using DocumentApproval.DAL.Data.DbContexts;
 using DocumentApproval.DAL.Data.Entities;
+using DocumentApproval.DAL.Repositories.Classes;
+using DocumentApproval.DAL.Repositories.Interfaces;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
@@ -28,6 +30,8 @@ namespace DocumentApproval.API.Extensions
                 {
                     options.UseSqlServer(connectionString);
                 });
+
+            services.AddScoped<IDocumentRepository,DocumentRepository>();
 
             return services;
         }
@@ -128,7 +132,10 @@ namespace DocumentApproval.API.Extensions
         public static IServiceCollection AddBusinessServices(this IServiceCollection services)
         {
             services.AddScoped<IAuthService, AuthService>();
-            services.AddScoped<IJwtTokenService,JwtTokenService>();
+            services.AddScoped<IJwtTokenService, JwtTokenService>();
+
+            services.AddScoped<IDocumentService, DocumentService>();
+            services.AddScoped<IFileStorageService, FileStorageService>();
             return services;
         }
 
@@ -151,6 +158,25 @@ namespace DocumentApproval.API.Extensions
             return services;
         }
 
+        public static IServiceCollection AddFileStorage(this IServiceCollection services,IConfiguration configuration,string contentRootPath)
+        {
+            services.AddOptions<FileStorageSettings>()
+                .Bind(configuration.GetSection(
+                    FileStorageSettings.SectionName))
+                .PostConfigure(options =>
+                {
+                    options.RootPath = Path.GetFullPath(
+                        options.RootPath,
+                        contentRootPath);
+                })
+                .Validate(
+                    options => options.MaxFileSizeBytes > 0
+                        && options.MaxFileSizeBytes <= 50 * 1024 * 1024,
+                    "Invalid maximum file size.")
+                .ValidateOnStart();
+
+            return services;
+        }
 
         public static IServiceCollection AddSwaggerDocumentation(this IServiceCollection services)
         {

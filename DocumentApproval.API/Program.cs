@@ -5,13 +5,23 @@ using DocumentApproval.DAL.Data.DbContexts;
 using DocumentApproval.DAL.Data.Entities;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
+using System.Text.Json.Serialization;
+using DocumentApproval.API.DataSeeding;
+using DocumentApproval.BLL.Services.Interfaces;
 
 var builder = WebApplication.CreateBuilder(args);
 
 // Add services to the container.
 
-builder.Services.AddControllers();
-builder.Services.AddEndpointsApiExplorer();
+builder.Services.AddControllers()
+    .AddJsonOptions(options =>
+    {
+        options.JsonSerializerOptions.Converters.Add(
+            new JsonStringEnumConverter(
+                namingPolicy: null,
+                allowIntegerValues: false));
+    }); builder.Services.AddEndpointsApiExplorer();
+
 builder.Services.AddSwaggerDocumentation();
 
 builder.Services.AddDataAccess(
@@ -23,6 +33,10 @@ builder.Services.AddJwtAuthentication(
     builder.Configuration);
 
 builder.Services.AddBusinessServices();
+
+builder.Services.AddFileStorage(
+    builder.Configuration,
+    builder.Environment.ContentRootPath);
 
 builder.Services.AddFrontendCors();
 
@@ -62,12 +76,10 @@ if (app.Environment.IsDevelopment())
     if (app.Configuration.GetValue<bool>("SeedDemoUsers"))
     {
         var userManager = services
-            .GetRequiredService<
-                UserManager<ApplicationUser>>();
+            .GetRequiredService<UserManager<ApplicationUser>>();
 
         var roleManager = services
-            .GetRequiredService<
-                RoleManager<IdentityRole>>();
+            .GetRequiredService<RoleManager<IdentityRole>>();
 
         var demoPassword =
             app.Configuration["DemoUsers:Password"];
@@ -82,6 +94,44 @@ if (app.Environment.IsDevelopment())
             userManager,
             roleManager,
             demoPassword);
+    }
+
+    if (app.Configuration.GetValue<bool>("SeedDemoDocuments"))
+    {
+        var userManager = services
+            .GetRequiredService<UserManager<ApplicationUser>>();
+
+        string[] requiredUsers =
+        [
+            "USR-001",
+            "USR-002",
+            "USR-003"
+        ];
+
+        foreach (var userId in requiredUsers)
+        {
+            if (await userManager.FindByIdAsync(userId) is null)
+            {
+                throw new InvalidOperationException(
+                    $"Required demo user {userId} does not exist.");
+            }
+        }
+
+        var documentService = services
+            .GetRequiredService<IDocumentService>();
+
+        var logger = services
+            .GetRequiredService<ILoggerFactory>()
+            .CreateLogger("DocumentSeeder");
+
+        var seedDirectory = Path.Combine(
+            app.Environment.ContentRootPath,
+            "SeedDocuments");
+
+        await DocumentSeeder.SeedAsync(
+            documentService,
+            seedDirectory,
+            logger);
     }
 }
 

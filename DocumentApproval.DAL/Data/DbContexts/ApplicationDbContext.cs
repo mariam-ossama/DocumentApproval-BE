@@ -14,9 +14,9 @@ namespace DocumentApproval.DAL.Data.DbContexts
         { 
         }
 
-        //public DbSet<TechnicalDocument> Documents { get; set; }
-        //public DbSet<DocumentVersion> DocumentVersions { get; set; }
-        //public DbSet<DocumentHistory> DocumentHistories { get; set; }
+        public DbSet<TechnicalDocument> Documents { get; set; }
+        public DbSet<DocumentVersion> DocumentVersions { get; set; }
+        public DbSet<DocumentHistory> DocumentHistories { get; set; }
         override protected void OnModelCreating(ModelBuilder builder)
         {
             base.OnModelCreating(builder);
@@ -43,6 +43,9 @@ namespace DocumentApproval.DAL.Data.DbContexts
                 .HasDatabaseName("EmailIndex")
                 .IsUnique()
                 .HasFilter("[NormalizedEmail] IS NOT NULL");
+
+            builder.ApplyConfigurationsFromAssembly(
+                typeof(ApplicationDbContext).Assembly);
         }
     }
 }

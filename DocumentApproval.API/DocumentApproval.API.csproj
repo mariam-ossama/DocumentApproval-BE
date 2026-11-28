@@ -20,5 +20,13 @@
     <ProjectReference Include="..\DocumentApproval.BLL\DocumentApproval.BLL.csproj" />
     <ProjectReference Include="..\DocumentApproval.DAL\DocumentApproval.DAL.csproj" />
   </ItemGroup>
-
+	<ItemGroup>
+		<None Update="SeedDocuments\**\*">
+			<CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+			<CopyToPublishDirectory>PreserveNewest</CopyToPublishDirectory>
+		</None>
+	</ItemGroup>
+	<ItemGroup>
+	  <Folder Include="SeedDocuments\" />
+	</ItemGroup>
 </Project>
